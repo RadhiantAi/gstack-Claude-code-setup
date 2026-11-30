@@ -1,0 +1,29 @@
+name: Offline diagram renderer
+on:
+  pull_request:
+    paths:
+      - 'lib/diagram-render/**'
+      - 'test/diagram-render-drift.test.ts'
+      - '.github/workflows/offline-renderer.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'lib/diagram-render/**'
+      - '.github/workflows/offline-renderer.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  renderer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+      - run: bun install --frozen-lockfile --ignore-scripts
+        working-directory: lib/diagram-render
+      - run: bun test test/diagram-render-drift.test.ts
