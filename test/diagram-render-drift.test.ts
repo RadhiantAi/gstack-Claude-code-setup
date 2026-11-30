@@ -34,6 +34,11 @@ describe("diagram-render bundle drift", () => {
     expect(Buffer.byteLength(html)).toBe(info.bytes);
   });
 
+  test("the offline bundle contains no absolute Excalidraw build path", async () => {
+    const html = await Bun.file(DIST_HTML).text();
+    expect(html).not.toMatch(/(?:[A-Za-z]:|\/)[^"\n]{1,300}node_modules[\\/]+@excalidraw[\\/]+excalidraw[\\/]+dist[\\/]+prod"/);
+  });
+
   test("BUILD_INFO dependency pins match package.json", async () => {
     const info = await Bun.file(BUILD_INFO).json();
     const pkg = await Bun.file(path.join(ROOT, "package.json")).json();

@@ -32,6 +32,8 @@ const result = await Bun.build({
   target: "browser",
   minify: true,
   define: {
+    // Browser code has no local package directory. Keep the build machine path out of the HTML.
+    __dirname: JSON.stringify("/"),
     __BUNDLE_INFO_DEPS__: JSON.stringify(deps),
     "process.env.NODE_ENV": '"production"',
   },
