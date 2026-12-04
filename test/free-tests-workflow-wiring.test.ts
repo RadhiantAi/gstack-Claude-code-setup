@@ -294,7 +294,7 @@ describe('free-tests workflow wiring', () => {
       expect(steps[base].run, name).toContain(')-playwright-$PLAYWRIGHT_VERSION" >> "$GITHUB_OUTPUT"');
       expect(steps[restore].with, name).toEqual({ path: '~/.cache/gstack-apt-debs', key: '${{ steps.apt_base.outputs.cache_key }}' });
       expect(steps[offline].if, name).toBe("steps.apt_cache.outputs.cache-hit == 'true'");
-      expect(steps[offline].run, name).toBe('sudo dpkg -i "$HOME"/.cache/gstack-apt-debs/*.deb');
+      expect(steps[offline].run, name).toBe('sudo apt-get install -y --no-download --no-remove "$HOME"/.cache/gstack-apt-debs/*.deb');
       expect(steps[keep].if, name).toBe("steps.apt_cache.outputs.cache-hit != 'true'");
       expect(steps[keep].run, name).toContain('cp /var/cache/apt/archives/*.deb ~/.cache/gstack-apt-debs/');
       expect(steps[save].uses, name).toStartWith('actions/cache/save@');
