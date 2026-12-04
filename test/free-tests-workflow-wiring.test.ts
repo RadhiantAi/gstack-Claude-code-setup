@@ -294,7 +294,7 @@ describe('free-tests workflow wiring', () => {
       expect(steps[base].run, name).toContain(')-playwright-$PLAYWRIGHT_VERSION" >> "$GITHUB_OUTPUT"');
       expect(steps[restore].with, name).toEqual({ path: '~/.cache/gstack-apt-debs', key: '${{ steps.apt_base.outputs.cache_key }}' });
       expect(steps[offline].if, name).toBe("steps.apt_cache.outputs.cache-hit == 'true'");
-      expect(steps[offline].run, name).toBe('sudo dpkg -i "$HOME"/.cache/gstack-apt-debs/*.deb');
+      expect(steps[offline].run, name).toBe('sudo apt-get install -y --no-download --no-remove "$HOME"/.cache/gstack-apt-debs/*.deb');
       expect(steps[keep].if, name).toBe("steps.apt_cache.outputs.cache-hit != 'true'");
       expect(steps[keep].run, name).toContain('cp /var/cache/apt/archives/*.deb ~/.cache/gstack-apt-debs/');
       expect(steps[save].uses, name).toStartWith('actions/cache/save@');
@@ -321,7 +321,7 @@ describe('free-tests workflow wiring', () => {
     const workflow = Bun.YAML.parse(source) as any;
     const planner = workflow.jobs['free-plan'];
     const plan = planner.steps.find((step: any) => step.id === 'plan');
-    expect(workflow.env.FREE_SUITE_RUNNER).toMatch(/^ubicloud-standard-(2|4|8|16)$/);
+    expect(workflow.env.FREE_SUITE_RUNNER).toBe('ubuntu-24.04');
     expect(workflow.env.FREE_SUITE_SHARDS).toMatch(/^[1-9][0-9]?$/);
     expect(planner.outputs.runner).toBe('${{ steps.plan.outputs.runner }}');
     expect(workflow.jobs['free-suite']['runs-on']).toBe('${{ needs.free-plan.outputs.runner }}');
@@ -356,7 +356,7 @@ describe('free-tests workflow wiring', () => {
       expect(override.status).toBe(0);
       expect(override.outputs.runner).toBe('ubicloud-standard-4');
       expect(override.args).toContain('--shards 16 --shard-jobs 3');
-      const refusals: Record<string, string>[] = [{ RUNNER_OVERRIDE: 'ubuntu-24.04' }, { RUNNER_OVERRIDE: 'ubicloud-standard-8 x' }, { SHARDS_OVERRIDE: '0' }, { SHARDS_OVERRIDE: '41' }, { SHARDS_OVERRIDE: '16; true' },
+      const refusals: Record<string, string>[] = [{ RUNNER_OVERRIDE: 'unregistered-linux' }, { RUNNER_OVERRIDE: 'ubicloud-standard-8 x' }, { SHARDS_OVERRIDE: '0' }, { SHARDS_OVERRIDE: '41' }, { SHARDS_OVERRIDE: '16; true' },
         { JOBS_OVERRIDE: '0' }, { JOBS_OVERRIDE: '9' }, { JOBS_OVERRIDE: '2; true' }, { JOBS_OVERRIDE: '-1' }];
       for (const bad of refusals) {
         const refused = resolve(bad);

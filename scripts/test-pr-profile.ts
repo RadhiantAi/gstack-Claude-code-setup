@@ -277,6 +277,7 @@ export const FREE_ONLY_PR_FILES = [
   '.github/workflows/dependency-review.yml',
   '.github/workflows/free-durations-record.yml',
   '.github/workflows/free-tests.yml',
+  '.github/workflows/offline-renderer.yml',
   '.github/workflows/make-pdf-gate.yml',
   '.github/workflows/model-policy-freshness.yml',
   '.github/workflows/measure-journal-read.yml',

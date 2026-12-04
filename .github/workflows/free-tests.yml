@@ -44,7 +44,7 @@ on:
   workflow_dispatch:
     inputs:
       free_runner:
-        description: 'Runner-sizing experiments only: Ubicloud runner for the free-suite shards (ubicloud-standard-2, -4, -8 or -16; empty keeps FREE_SUITE_RUNNER). Never cite such a run as a PR or train Free Tests result.'
+        description: 'Runner-sizing experiments only: Linux runner for the free-suite shards (ubuntu-24.04 or ubicloud-standard-2, -4, -8 or -16; empty keeps FREE_SUITE_RUNNER). Never cite such a run as a PR or train Free Tests result.'
         type: string
         default: ''
       free_shards:
@@ -68,7 +68,7 @@ on:
 # before the runner can name a hung file. Measured over 110 free-suite jobs in
 # PR runs 41467261350..41478988224: p50 60 s, p90 80 s, max 142 s.
 env:
-  FREE_SUITE_RUNNER: ubicloud-standard-8
+  FREE_SUITE_RUNNER: ubuntu-24.04
   FREE_SUITE_SHARDS: '10'
   FREE_SUITE_JOBS: '4'
   FREE_SUITE_SETUP_SECONDS: '300'
@@ -247,8 +247,8 @@ jobs:
           shards="${SHARDS_OVERRIDE:-$FREE_SUITE_SHARDS}"
           jobs="${JOBS_OVERRIDE:-$FREE_SUITE_JOBS}"
           case "$runner" in
-            ubicloud-standard-2|ubicloud-standard-4|ubicloud-standard-8|ubicloud-standard-16) ;;
-            *) echo "::error::free_runner '$runner' is not ubicloud-standard-2, -4, -8 or -16"; exit 1 ;;
+            ubuntu-24.04|ubicloud-standard-2|ubicloud-standard-4|ubicloud-standard-8|ubicloud-standard-16) ;;
+            *) echo "::error::free_runner '$runner' is not ubuntu-24.04, ubicloud-standard-2, -4, -8 or -16"; exit 1 ;;
           esac
           case "$shards" in
             ''|*[!0-9]*) echo "::error::free_shards '$shards' is not a whole number"; exit 1 ;;
@@ -450,7 +450,7 @@ jobs:
   quick-bun-default:
     needs: [reuse, docs-scope]
     if: ${{ !cancelled() && (needs.reuse.result != 'success' || needs.reuse.outputs.reused != 'true') && !(needs.docs-scope.result == 'success' && needs.docs-scope.outputs.docs_only == 'true') }}
-    runs-on: ubicloud-standard-8
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -504,13 +504,21 @@ jobs:
         id: apt_offline
         if: steps.apt_cache.outputs.cache-hit == 'true'
         continue-on-error: true
-        run: sudo dpkg -i "$HOME"/.cache/gstack-apt-debs/*.deb
+        run: sudo apt-get install -y --no-download --no-remove "$HOME"/.cache/gstack-apt-debs/*.deb
       # The cache restores the browser; --with-deps still runs apt for system
       # libraries. On 2026-10-21 apt stalled on an archive.ubuntu.com fetch and
       # held free-suite (12) for the whole 20-minute job timeout (run
       # 39641712129). Each attempt gets 5 minutes (a warm install takes about
       # 15 s) and the install alone is retried once. This retries infrastructure,
       # never a test.
+      - name: Ensure Playwright can reach the Ubuntu package archive
+        if: steps.apt_offline.outcome != 'success'
+        run: |
+          if ! apt-get indextargets --no-release-info | grep -Fx 'Component: universe' >/dev/null; then
+            . /etc/os-release
+            test "$ID:$VERSION_CODENAME" = ubuntu:noble
+            echo "deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] https://archive.ubuntu.com/ubuntu noble main universe" | sudo tee /etc/apt/sources.list.d/gstack-ubuntu.list >/dev/null
+          fi
       - name: Install Playwright Chromium
         id: playwright_install
         timeout-minutes: 5
@@ -700,13 +708,21 @@ jobs:
         id: apt_offline
         if: steps.apt_cache.outputs.cache-hit == 'true'
         continue-on-error: true
-        run: sudo dpkg -i "$HOME"/.cache/gstack-apt-debs/*.deb
+        run: sudo apt-get install -y --no-download --no-remove "$HOME"/.cache/gstack-apt-debs/*.deb
       # The cache restores the browser; --with-deps still runs apt for system
       # libraries. On 2026-10-21 apt stalled on an archive.ubuntu.com fetch and
       # held free-suite (12) for the whole 20-minute job timeout (run
       # 39641712129). Each attempt gets 5 minutes (a warm install takes about
       # 15 s) and the install alone is retried once. This retries infrastructure,
       # never a test.
+      - name: Ensure Playwright can reach the Ubuntu package archive
+        if: steps.apt_offline.outcome != 'success'
+        run: |
+          if ! apt-get indextargets --no-release-info | grep -Fx 'Component: universe' >/dev/null; then
+            . /etc/os-release
+            test "$ID:$VERSION_CODENAME" = ubuntu:noble
+            echo "deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] https://archive.ubuntu.com/ubuntu noble main universe" | sudo tee /etc/apt/sources.list.d/gstack-ubuntu.list >/dev/null
+          fi
       - name: Install Playwright Chromium
         id: playwright_install
         timeout-minutes: 5
