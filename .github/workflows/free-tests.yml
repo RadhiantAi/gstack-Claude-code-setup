@@ -514,7 +514,7 @@ jobs:
       - name: Ensure Playwright can reach the Ubuntu package archive
         if: steps.apt_offline.outcome != 'success'
         run: |
-          if ! apt-get indextargets --no-release-info --format '$(COMPONENT)' | grep -Fx universe >/dev/null; then
+          if ! apt-get indextargets --no-release-info | grep -Fx 'Component: universe' >/dev/null; then
             . /etc/os-release
             test "$ID:$VERSION_CODENAME" = ubuntu:noble
             echo "deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] https://archive.ubuntu.com/ubuntu noble main universe" | sudo tee /etc/apt/sources.list.d/gstack-ubuntu.list >/dev/null
@@ -718,7 +718,7 @@ jobs:
       - name: Ensure Playwright can reach the Ubuntu package archive
         if: steps.apt_offline.outcome != 'success'
         run: |
-          if ! apt-get indextargets --no-release-info --format '$(COMPONENT)' | grep -Fx universe >/dev/null; then
+          if ! apt-get indextargets --no-release-info | grep -Fx 'Component: universe' >/dev/null; then
             . /etc/os-release
             test "$ID:$VERSION_CODENAME" = ubuntu:noble
             echo "deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] https://archive.ubuntu.com/ubuntu noble main universe" | sudo tee /etc/apt/sources.list.d/gstack-ubuntu.list >/dev/null
