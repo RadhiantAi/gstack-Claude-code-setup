@@ -30,6 +30,7 @@ const files = (dir: string, ext: string) => { try { return fs.readdirSync(dir).f
 /** The first run that still holds upgrades, as "<kind> run <id> (<file>)", or undefined; ended lists what no longer holds and why. */
 export function liveRun(stateRoot: string, now = Date.now()): { live?: string; ended: string[] } {
   const ended: string[] = [];
+  let live: string | undefined;
   const ledgers = dirs(path.join(stateRoot, 'ship-runs')).map(d => ({ file: path.join(d, 'budget.json'), l: json(path.join(d, 'budget.json')) })).filter(x => x.l?.kind === 'gstack-ship-budget');
   const created = (l: Record<string, any>) => Date.parse(String(l.created_at));
   const owns = (l: Record<string, any>) => (r: RunRecord) => {
@@ -43,7 +44,7 @@ export function liveRun(stateRoot: string, now = Date.now()): { live?: string; e
     const id = path.basename(path.dirname(file));
     if (ownerGone(l.owner)) { ended.push(`/ship run ${id}: its owner process ${l.owner.pid} is gone`); continue; }
     if (recordEnded(l.checkout, owns(l))) { ended.push(`/ship run ${id}: the run record in ${l.checkout} has ended`); continue; }
-    return { live: `/ship run ${id} (${file})`, ended };
+    live ??= `/ship run ${id} (${file})`;
   }
   for (const project of dirs(path.join(stateRoot, 'projects'))) {
     for (const file of files(path.join(project, '.review-starts'), '.json')) {
@@ -52,8 +53,8 @@ export function liveRun(stateRoot: string, now = Date.now()): { live?: string; e
       const id = path.basename(file, '.json');
       if (ownerGone(s?.owner)) { ended.push(`review run ${id}: its owner process ${s!.owner.pid} is gone`); continue; }
       if (s?.fix_check && recordEnded(s.repo, r => r.run === s.fix_check.run)) { ended.push(`review run ${id}: the /ship run record in ${s.repo} has ended`); continue; }
-      return { live: `review run ${id} (${file})`, ended };
+      live ??= `review run ${id} (${file})`;
     }
   }
-  return { ended };
+  return live === undefined ? { ended } : { live, ended };
 }
